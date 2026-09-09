@@ -22,7 +22,18 @@ const defaultVisibility: Visibility = {
   metadata: true,
 }
 
-type SavedState = { data: PosterData; visibility: Visibility }
+const DEFAULT_BACKGROUND = '#eeeae2'
+
+const backgroundPresets: Array<{ color: string; label: string }> = [
+  { color: '#eeeae2', label: 'Warm paper' },
+  { color: '#ffffff', label: 'White' },
+  { color: '#dbe0d8', label: 'Sage' },
+  { color: '#e7ddcd', label: 'Sand' },
+  { color: '#dce3ea', label: 'Cool grey' },
+  { color: '#ecdfe0', label: 'Blush' },
+]
+
+type SavedState = { data: PosterData; visibility: Visibility; background?: string }
 
 function App() {
   const [data, setData] = useState<PosterData>(() => {
@@ -33,6 +44,10 @@ function App() {
     const saved = localStorage.getItem('third-side-draft')
     return saved ? (JSON.parse(saved) as SavedState).visibility : defaultVisibility
   })
+  const [background, setBackground] = useState<string>(() => {
+    const saved = localStorage.getItem('third-side-draft')
+    return (saved && (JSON.parse(saved) as SavedState).background) || DEFAULT_BACKGROUND
+  })
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<ReleaseResult[]>([])
   const [loading, setLoading] = useState(false)
@@ -41,8 +56,8 @@ function App() {
   const posterRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
-    localStorage.setItem('third-side-draft', JSON.stringify({ data, visibility }))
-  }, [data, visibility])
+    localStorage.setItem('third-side-draft', JSON.stringify({ data, visibility, background }))
+  }, [data, visibility, background])
 
   async function handleSearch(event: React.FormEvent) {
     event.preventDefault()
@@ -52,7 +67,7 @@ function App() {
     try {
       const found = await searchReleases(query.trim())
       setResults(found)
-      setMessage(found.length ? 'Select the release you want to print.' : 'No releases found. Try artist and album together.')
+      setMessage(found.length ? 'Select the release you want to print.' : 'No releases found. Include the artist name with the album, e.g. "Tyler, the Creator IGOR".')
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Search failed. Please try again.')
     } finally {
@@ -95,7 +110,7 @@ function App() {
       const image = await toPng(posterRef.current, {
         pixelRatio: 2.5,
         cacheBust: true,
-        backgroundColor: '#eeeae2',
+        backgroundColor: background,
       })
       const link = document.createElement('a')
       link.download = `${data.artist} - ${data.album}.png`.replaceAll('/', '-')
@@ -118,9 +133,9 @@ function App() {
           <p>Search a release, then shape the information that matters into a printable record of it.</p>
         </div>
         <form className="search" onSubmit={handleSearch}>
-          <label htmlFor="album-search">Album or artist</label>
+          <label htmlFor="album-search">Artist and album</label>
           <div>
-            <input id="album-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="e.g. Sade Love Deluxe" />
+            <input id="album-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="e.g. Tyler, the Creator IGOR" />
             <button type="submit" disabled={loading}>{loading ? '...' : 'Search'}</button>
           </div>
         </form>
@@ -145,6 +160,23 @@ function App() {
             </label>
           ))}
         </div>
+        <div className="backgrounds">
+          <p className="eyebrow">POSTER BACKGROUND</p>
+          <div className="swatches">
+            {backgroundPresets.map((preset) => (
+              <button
+                key={preset.color}
+                type="button"
+                className={`swatch${background === preset.color ? ' selected' : ''}`}
+                style={{ backgroundColor: preset.color }}
+                onClick={() => setBackground(preset.color)}
+                aria-label={preset.label}
+                aria-pressed={background === preset.color}
+                title={preset.label}
+              />
+            ))}
+          </div>
+        </div>
         <button className="export" onClick={exportPoster} disabled={exporting}>
           {exporting ? 'Preparing file...' : 'Download PNG'} <span>↘</span>
         </button>
@@ -152,7 +184,7 @@ function App() {
       </aside>
       <section className="preview" aria-label="Poster preview">
         <div className="preview-label"><span>LIVE COMPOSITION</span><span>PORTRAIT 2:3</span></div>
-        <div className="poster-scale"><Poster ref={posterRef} data={data} visibility={visibility} /></div>
+          <div className="poster-scale"><Poster ref={posterRef} data={data} visibility={visibility} background={background} /></div>
       </section>
     </main>
   )

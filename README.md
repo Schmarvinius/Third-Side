@@ -28,8 +28,10 @@ Then open the address shown in the terminal (usually http://localhost:5173).
 
 ## How to use it
 
-1. **Search.** Type an album name, an artist, or both, then press Search.
-   Being specific ("Radiohead In Rainbows") gives the best matches.
+1. **Search.** Type the artist first, then the album, and press Search.
+   Leading with the artist ("Tyler, the Creator IGOR") gives the best matches.
+   Common album titles shared by many releases (like "IGOR") need the artist
+   name to surface the release you actually want.
 2. **Pick a release.** Results show the artist, year, format, and country so you
    can choose the exact pressing you have in mind. Deluxe, remastered, and vinyl
    editions can differ, so pick the one you want on the wall.

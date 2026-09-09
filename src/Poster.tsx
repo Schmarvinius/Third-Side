@@ -1,7 +1,36 @@
 import { forwardRef, useLayoutEffect, useRef } from 'react'
 import type { PosterData, Visibility } from './types'
 
-type PosterProps = { data: PosterData; visibility: Visibility }
+type PosterProps = { data: PosterData; visibility: Visibility; background?: string }
+
+const TWO_COLUMN_THRESHOLD = 20
+
+function useFitHeight(count: number) {
+  const listRef = useRef<HTMLOListElement>(null)
+
+  useLayoutEffect(() => {
+    const element = listRef.current
+    const container = element?.parentElement
+    if (!element || !container) return
+
+    const fit = () => {
+      element.style.fontSize = ''
+      const base = Number.parseFloat(getComputedStyle(element).fontSize)
+      const footer = container.querySelector<HTMLElement>('.footer-mark')
+      const available = container.clientHeight - (footer?.offsetHeight ?? 0)
+      if (available <= 0 || element.scrollHeight <= available) return
+      const fitted = Math.max(6, base * (available / element.scrollHeight))
+      element.style.fontSize = `${fitted}px`
+    }
+
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(container)
+    return () => observer.disconnect()
+  }, [count])
+
+  return listRef
+}
 
 type FitTextProps = {
   as: 'h1' | 'p'
@@ -40,7 +69,8 @@ const formatDuration = (milliseconds?: number) => {
   return `${minutes}:${seconds.toString().padStart(2, '0')}`
 }
 
-const Poster = forwardRef<HTMLElement, PosterProps>(function Poster({ data, visibility }, ref) {
+const Poster = forwardRef<HTMLElement, PosterProps>(function Poster({ data, visibility, background }, ref) {
+  const trackListRef = useFitHeight(data.tracks.length)
   const metadata = [
     data.releaseDate && `RELEASED ${data.releaseDate}`,
     data.tracks.length > 0 && `${data.tracks.length} TRACKS`,
@@ -49,13 +79,13 @@ const Poster = forwardRef<HTMLElement, PosterProps>(function Poster({ data, visi
   ].filter(Boolean)
 
   return (
-    <article ref={ref} className="poster" aria-label={`${data.artist} - ${data.album} poster`}>
+    <article ref={ref} className="poster" style={background ? { background } : undefined} aria-label={`${data.artist} - ${data.album} poster`}>
       <div className="cover-frame">
         {data.coverUrl ? <img className="cover" src={data.coverUrl} crossOrigin="anonymous" alt={`${data.album} cover`} /> : <div className="cover-placeholder"><span>THIRD</span><span>SIDE</span></div>}
       </div>
       <div className="poster-footer">
         <section className="track-panel">
-          {visibility.tracks && <ol className="track-list">{data.tracks.slice(0, 18).map((track) => <li key={`${track.number}-${track.title}`}><span>{String(track.number).padStart(2, '0')}</span>{track.title}</li>)}</ol>}
+          {visibility.tracks && <ol ref={trackListRef} className={`track-list${data.tracks.length > TWO_COLUMN_THRESHOLD ? ' two-column' : ''}`}>{data.tracks.map((track) => <li key={`${track.number}-${track.title}`}><span>{String(track.number).padStart(2, '0')}</span>{track.title}</li>)}</ol>}
           <div className="footer-mark" />
         </section>
         <section className="detail-panel">

@@ -25,7 +25,8 @@ const artistName = (credit?: Array<{ name: string }>) =>
 
 export async function searchReleases(query: string): Promise<ReleaseResult[]> {
   const params = new URLSearchParams({
-    query: `release:${query}`,
+    query,
+    dismax: 'true',
     fmt: 'json',
     limit: '8',
   })
