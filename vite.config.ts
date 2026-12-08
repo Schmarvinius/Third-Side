@@ -3,4 +3,6 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [react()],
+  // Spotify only accepts loopback IP redirect URIs, not "localhost".
+  server: { host: '127.0.0.1', port: 5173 },
 })

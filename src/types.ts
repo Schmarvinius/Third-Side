@@ -30,6 +30,5 @@ export type ReleaseResult = {
   title: string
   artist: string
   date?: string
-  country?: string
   format?: string
 }

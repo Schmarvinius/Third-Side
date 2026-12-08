@@ -5,29 +5,41 @@ type PosterProps = { data: PosterData; visibility: Visibility; background?: stri
 
 const TWO_COLUMN_THRESHOLD = 20
 
-function useFitHeight(count: number) {
+// Fits the track list to the panel height: shrinks on overflow, and (in `fill`
+// mode, used for long two-column lists) grows so the tracks reach the bottom.
+function useFitHeight(count: number, fill: boolean, enabled: boolean) {
   const listRef = useRef<HTMLOListElement>(null)
 
   useLayoutEffect(() => {
     const element = listRef.current
     const container = element?.parentElement
-    if (!element || !container) return
+    if (!enabled || !element || !container) return
 
     const fit = () => {
       element.style.fontSize = ''
       const base = Number.parseFloat(getComputedStyle(element).fontSize)
       const footer = container.querySelector<HTMLElement>('.footer-mark')
       const available = container.clientHeight - (footer?.offsetHeight ?? 0)
-      if (available <= 0 || element.scrollHeight <= available) return
-      const fitted = Math.max(6, base * (available / element.scrollHeight))
-      element.style.fontSize = `${fitted}px`
+      if (available <= 0) return
+      const maxSize = fill ? base * 2.4 : base
+      let size = base
+      // Iterate: changing the font reflows wrapped lines and column balance,
+      // so a few passes converge on a size that fills without overflowing.
+      for (let pass = 0; pass < 5; pass++) {
+        const current = element.scrollHeight
+        if (current <= 0) break
+        const next = Math.max(6, Math.min(maxSize, size * (available / current)))
+        element.style.fontSize = `${next}px`
+        if (Math.abs(next - size) < 0.3) break
+        size = next
+      }
     }
 
     fit()
     const observer = new ResizeObserver(fit)
     observer.observe(container)
     return () => observer.disconnect()
-  }, [count])
+  }, [count, fill, enabled])
 
   return listRef
 }
@@ -70,7 +82,7 @@ const formatDuration = (milliseconds?: number) => {
 }
 
 const Poster = forwardRef<HTMLElement, PosterProps>(function Poster({ data, visibility, background }, ref) {
-  const trackListRef = useFitHeight(data.tracks.length)
+  const trackListRef = useFitHeight(data.tracks.length, data.tracks.length > TWO_COLUMN_THRESHOLD, visibility.tracks)
   const metadata = [
     data.releaseDate && `RELEASED ${data.releaseDate}`,
     data.tracks.length > 0 && `${data.tracks.length} TRACKS`,
